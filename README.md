@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# StudyPlanner
 
-## Getting Started
+StudyPlanner is a full-stack daily study system for DSA interview prep and any other subject. It keeps problems, topics, revisions, focus sessions, and weekly analytics in one place so a study day has a clear plan instead of a scattered notes pile.
 
-First, run the development server:
+## Architecture
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- **Next.js App Router** with TypeScript and Tailwind CSS for the UI
+- **Auth.js credentials** with bcrypt password hashing and JWT sessions
+- **Prisma + PostgreSQL** for users, tracks, problems, topics, revisions, and sessions
+- **Recharts** for weekly hours, difficulty mix, and KPI sparklines
+- **Local Study Coach** that answers from the signed-in user's Postgres records only
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`DATABASE_URL` is preferred. If it is unset, the app falls back to `POSTGRES_PRISMA_URL`, which is the usual Vercel + Supabase pairing. The `vercel-build` script generates the Prisma client, applies migrations, runs an idempotent versioned demo seed, then builds Next.js.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Features
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Personal accounts plus an isolated demo account (`demo@studyplanner.app` / `Demo@1234`) seeded with about eight weeks of DSA, System Design, SDET, DBMS, and OS history
+- Three-step onboarding for goals, starter tracks, and optional focus areas
+- DSA board with platform, difficulty, pattern, status, confidence, complexity, and notes
+- Custom subject tracks with topics, resources, priority, and hours
+- Spaced-repetition queue: confidence 1→1 day, 2→3, 3→7, 4→14, 5→30
+- Pomodoro, mock interview, and manual session logging
+- Dashboard with streak, heatmap, track balance, pattern mastery, and a daily briefing
+- Command palette (`Cmd+K`), Study Coach, and plain-English quick log
+- Settings for profile, goals, theme, CSV/JSON export, CSV import, wizard re-run, and account reset
 
-## Learn More
+## Screenshots
 
-To learn more about Next.js, take a look at the following resources:
+![Login](docs/screenshots/login.png)
+![Dashboard dark](docs/screenshots/dashboard-dark.png)
+![Dashboard light](docs/screenshots/dashboard-light.png)
+![DSA](docs/screenshots/dsa.png)
+![Tracks](docs/screenshots/tracks.png)
+![Revisions](docs/screenshots/revisions.png)
+![Timer](docs/screenshots/timer.png)
+![Coach](docs/screenshots/coach.png)
+![Onboarding](docs/screenshots/onboarding.png)
+![Settings](docs/screenshots/settings.png)
+![Mobile](docs/screenshots/mobile.png)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Local setup
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Start PostgreSQL and create a database.
+2. Copy `.env.example` to `.env` and set `DATABASE_URL` and `AUTH_SECRET`.
+3. Install dependencies: `npm install`
+4. Apply schema and seed the demo user: `npx prisma migrate deploy && npx tsx prisma/seed.ts`
+5. Run the app: `npm run dev`
 
-## Deploy on Vercel
+Open [http://localhost:3000/login](http://localhost:3000/login) and use **Try Demo Account**, or create a personal account and complete onboarding.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Tests
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Unit and API tests: `npm test`
+- End-to-end tests: `npx playwright install chromium && npm run test:e2e`
+
+GitHub Actions runs lint, typecheck, unit/API tests, production build, and Playwright against a Postgres service container.
