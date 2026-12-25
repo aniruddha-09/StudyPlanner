@@ -1,0 +1,210 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TrackType {
+  DSA
+  SUBJECT
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum ProblemStatus {
+  TODO
+  SOLVED
+  NEEDS_REVISION
+  MASTERED
+}
+
+enum Platform {
+  LEETCODE
+  CODEFORCES
+  GFG
+  HACKERRANK
+  CUSTOM
+}
+
+enum TopicStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  REVIEW
+  MASTERED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum SessionMode {
+  POMODORO
+  MOCK
+  MANUAL
+}
+
+enum ThemePreference {
+  LIGHT
+  DARK
+  SYSTEM
+}
+
+enum RevisionItemType {
+  DSA
+  TOPIC
+}
+
+model User {
+  id                  String           @id @default(cuid())
+  email               String           @unique
+  passwordHash        String
+  displayName         String
+  dailyGoalMinutes    Int              @default(120)
+  weeklyDsaTarget     Int              @default(10)
+  targetDate          DateTime?
+  targetTitle         String?
+  theme               ThemePreference  @default(SYSTEM)
+  onboardingCompleted Boolean          @default(false)
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  tracks              Track[]
+  problems            DsaProblem[]
+  topics              Topic[]
+  sessions            StudySession[]
+  revisions           RevisionLog[]
+  patterns            CustomPattern[]
+}
+
+model Track {
+  id          String         @id @default(cuid())
+  userId      String
+  name        String
+  color       String
+  icon        String         @default("book")
+  type        TrackType
+  targetHours Float          @default(0)
+  sortOrder   Int            @default(0)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topics      Topic[]
+  sessions    StudySession[]
+  problems    DsaProblem[]
+
+  @@index([userId, sortOrder])
+}
+
+model CustomPattern {
+  id     String @id @default(cuid())
+  userId String
+  name   String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
+}
+
+model DsaProblem {
+  id               String        @id @default(cuid())
+  userId           String
+  trackId          String?
+  title            String
+  platform         Platform      @default(LEETCODE)
+  url              String?
+  difficulty       Difficulty    @default(MEDIUM)
+  pattern          String
+  status           ProblemStatus @default(TODO)
+  confidence       Int           @default(1)
+  timeTakenMinutes Int?
+  timeComplexity   String?
+  spaceComplexity  String?
+  notes            String?
+  nextRevisionAt   DateTime?
+  lastRevisedAt    DateTime?
+  revisionCount    Int           @default(0)
+  solvedAt         DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  track            Track?        @relation(fields: [trackId], references: [id], onDelete: SetNull)
+  sessions         StudySession[]
+
+  @@index([userId, status])
+  @@index([userId, pattern])
+  @@index([userId, nextRevisionAt])
+}
+
+model Topic {
+  id             String        @id @default(cuid())
+  userId         String
+  trackId        String
+  title          String
+  status         TopicStatus   @default(NOT_STARTED)
+  confidence     Int           @default(1)
+  priority       Priority      @default(MEDIUM)
+  resourceLinks  Json          @default("[]")
+  notes          String?
+  hoursLogged    Float         @default(0)
+  nextRevisionAt DateTime?
+  lastRevisedAt  DateTime?
+  revisionCount  Int           @default(0)
+  sortOrder      Int           @default(0)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  track          Track         @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  sessions       StudySession[]
+
+  @@index([userId, trackId])
+  @@index([userId, nextRevisionAt])
+}
+
+model StudySession {
+  id              String      @id @default(cuid())
+  userId          String
+  trackId         String?
+  dsaProblemId    String?
+  topicId         String?
+  mode            SessionMode @default(MANUAL)
+  durationMinutes Int
+  startedAt       DateTime
+  endedAt         DateTime?
+  notes           String?
+  createdAt       DateTime    @default(now())
+  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  track           Track?      @relation(fields: [trackId], references: [id], onDelete: SetNull)
+  problem         DsaProblem? @relation(fields: [dsaProblemId], references: [id], onDelete: SetNull)
+  topic           Topic?      @relation(fields: [topicId], references: [id], onDelete: SetNull)
+
+  @@index([userId, startedAt])
+}
+
+model RevisionLog {
+  id         String           @id @default(cuid())
+  userId     String
+  itemType   RevisionItemType
+  itemId     String
+  title      String
+  confidence Int
+  note       String?
+  revisedAt  DateTime         @default(now())
+  nextDueAt  DateTime
+  onTime     Boolean          @default(true)
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revisedAt])
+}
+
+model SeedMeta {
+  id        String   @id
+  version   Int
+  appliedAt DateTime @default(now())
+}
